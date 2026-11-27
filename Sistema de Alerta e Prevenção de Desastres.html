@@ -1,0 +1,2418 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sistema de Alerta e Prevenção de Desastres</title>
+<!-- Font Awesome 6 -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+<style>
+:root {
+  --bg: #f2f4f7;
+  --sf: #ffffff;
+  --tx: #14202b;
+  --mu: #5d6b78;
+  --ln: #dde2e8;
+  --ac: #0b5cad;
+  --ac-hover: #08498a;
+  --acx: #ffffff;
+  --dg: #c62828;
+  --dgb: #fdeaea;
+  --wn: #b26a00;
+  --wnb: #fff3df;
+  --ok: #1b7a3d;
+  --okb: #e6f5ec;
+  color-scheme: light;
+  box-sizing: border-box;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #10161c;
+    --sf: #1a232c;
+    --tx: #e8edf2;
+    --mu: #9aa8b5;
+    --ln: #2d3944;
+    --ac: #5aa4f0;
+    --ac-hover: #7bb8f5;
+    --acx: #07121d;
+    --dg: #ff8a80;
+    --dgb: #3a1f1f;
+    --wn: #ffb74d;
+    --wnb: #3a2c14;
+    --ok: #6fd49a;
+    --okb: #16301f;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #10161c;
+  --sf: #1a232c;
+  --tx: #e8edf2;
+  --mu: #9aa8b5;
+  --ln: #2d3944;
+  --ac: #5aa4f0;
+  --ac-hover: #7bb8f5;
+  --acx: #07121d;
+  --dg: #ff8a80;
+  --dgb: #3a1f1f;
+  --wn: #ffb74d;
+  --wnb: #3a2c14;
+  --ok: #6fd49a;
+  --okb: #16301f;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--tx);
+  font: 14.5px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Header & Top Bar */
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 20px;
+  background: var(--sf);
+  border-bottom: 1px solid var(--ln);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--tx);
+  cursor: pointer;
+}
+.brand h1 {
+  font-size: 16.5px;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Desktop Navigation Segmented */
+.desktop-nav {
+  display: flex;
+  border: 1px solid var(--ln);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--sf);
+}
+.desktop-nav button {
+  border: 0;
+  background: none;
+  color: var(--tx);
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+.desktop-nav button:hover {
+  background: var(--bg);
+}
+.desktop-nav button.on {
+  background: var(--ac);
+  color: var(--acx);
+  font-weight: 600;
+}
+
+/* Mobile Action Controls (Hamburger & Theme) */
+.mobile-controls {
+  display: none;
+  align-items: center;
+  gap: 6px;
+}
+.icon-btn {
+  border: 1px solid var(--ln);
+  background: var(--sf);
+  color: var(--tx);
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  cursor: pointer;
+}
+.icon-btn:hover {
+  background: var(--bg);
+}
+
+
+/* Drawer Overlay Backdrop */
+.drawer-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(2px);
+  z-index: 998;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.drawer-overlay.open {
+  display: block !important;
+  opacity: 1 !important;
+}
+
+/* Mobile Menu Dropdown Drawer */
+.mobile-drawer {
+  position: fixed;
+  top: 56px;
+  left: 0;
+  right: 0;
+  background: var(--sf);
+  border-bottom: 2px solid var(--ac);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18);
+  padding: 16px;
+  z-index: 999;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transform: translateY(-130%);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
+  max-height: calc(100vh - 120px);
+  overflow-y: auto;
+}
+.mobile-drawer.open {
+  transform: translateY(0) !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+.mobile-drawer .drawer-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--ln);
+  margin-bottom: 6px;
+}
+.mobile-drawer button {
+  border: 1px solid var(--ln);
+  background: var(--bg);
+  color: var(--tx);
+  padding: 12px 14px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  min-height: 48px;
+  transition: all 0.15s ease;
+}
+.mobile-drawer button:hover {
+  background: var(--sf);
+}
+.mobile-drawer button.on {
+  background: var(--ac);
+  color: var(--acx);
+  border-color: var(--ac);
+}
+.mobile-drawer button i {
+  font-size: 16px;
+  width: 22px;
+  text-align: center;
+}
+
+/* Mobile Bottom Navigation Bar */
+.mobile-bottom-bar {
+  display: none;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 60px;
+  background: var(--sf);
+  border-top: 1px solid var(--ln);
+  box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.08);
+  z-index: 990;
+  justify-content: space-around;
+  align-items: center;
+  padding: 4px 6px;
+  padding-bottom: max(4px, env(safe-area-inset-bottom));
+}
+.mobile-bottom-bar button {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border: 0;
+  background: none;
+  color: var(--mu);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 6px 0;
+  border-radius: 8px;
+  transition: all 0.15s ease;
+  min-height: 48px;
+}
+.mobile-bottom-bar button i {
+  font-size: 18px;
+}
+.mobile-bottom-bar button.on {
+  color: var(--ac);
+  font-weight: 700;
+}
+.mobile-bottom-bar button:active {
+  transform: scale(0.92);
+}
+
+.mobile-quick-bar button {
+  flex: 1;
+  border: 1px solid var(--ln);
+  background: var(--bg);
+  color: var(--tx);
+  padding: 8px 4px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.mobile-quick-bar button.on {
+  background: var(--ac);
+  color: var(--acx);
+  border-color: var(--ac);
+}
+
+/* Sub-header status note */
+.note {
+  color: var(--mu);
+  font-size: 12px;
+  padding: 6px 20px;
+  background: var(--sf);
+  border-bottom: 1px solid var(--ln);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Main Container */
+.stage {
+  flex: 1;
+  padding: 20px;
+  max-width: 1140px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* Sub-nav Tabs for Morador view */
+.subnav {
+  display: flex;
+  gap: 6px;
+  border-bottom: 1px solid var(--ln);
+  margin-bottom: 18px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.subnav::-webkit-scrollbar {
+  display: none;
+}
+.subnav button {
+  border: 0;
+  background: none;
+  color: var(--mu);
+  padding: 10px 16px;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  border-radius: 6px 6px 0 0;
+  transition: all 0.15s ease;
+}
+.subnav button:hover {
+  color: var(--tx);
+  background: rgba(0,0,0,0.02);
+}
+.subnav button.on {
+  color: var(--ac);
+  border-bottom-color: var(--ac);
+  background: var(--sf);
+}
+
+/* Desktop Panel Frame for Servidor */
+.panel {
+  width: 100%;
+  background: var(--sf);
+  border: 1px solid var(--ln);
+  border-radius: 12px;
+  display: flex;
+  min-height: 580px;
+  overflow: hidden;
+}
+.side {
+  width: 220px;
+  border-right: 1px solid var(--ln);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: var(--bg);
+}
+.side button {
+  text-align: left;
+  border: 0;
+  background: none;
+  color: var(--tx);
+  padding: 10px 12px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.side button:hover {
+  background: var(--sf);
+}
+.side button.on {
+  background: var(--ac);
+  color: var(--acx);
+  font-weight: 600;
+}
+.main {
+  flex: 1;
+  padding: 22px;
+  overflow-y: auto;
+  min-width: 0;
+}
+
+/* Cards & UI Controls */
+.card {
+  border: 1px solid var(--ln);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 12px;
+  background: var(--sf);
+}
+.card.al {
+  background: var(--dgb);
+  border-color: var(--dg);
+}
+.card.al h3 {
+  color: var(--dg);
+}
+.card.okc {
+  background: var(--okb);
+  border-color: var(--ok);
+}
+.card.okc h3 {
+  color: var(--ok);
+}
+.card.wnc {
+  background: var(--wnb);
+  border-color: var(--wn);
+}
+.card.wnc h3 {
+  color: var(--wn);
+}
+
+h2 {
+  font-size: 18px;
+  margin: 0 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+h3 {
+  font-size: 15px;
+  margin: 0 0 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sm {
+  font-size: 12.5px;
+  color: var(--mu);
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--wnb);
+  color: var(--wn);
+}
+.tag.g { background: var(--okb); color: var(--ok); }
+.tag.r { background: var(--dgb); color: var(--dg); }
+.tag.b { background: rgba(11, 92, 173, 0.1); color: var(--ac); }
+
+label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mu);
+  margin: 12px 0 4px;
+}
+input, select, textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--ln);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--tx);
+  font: inherit;
+  font-size: 14px;
+}
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--ac);
+}
+input[readonly] {
+  opacity: 0.7;
+}
+textarea {
+  min-height: 80px;
+}
+
+.btn {
+  border: 0;
+  border-radius: 8px;
+  background: var(--ac);
+  color: var(--acx);
+  padding: 11px 16px;
+  font: inherit;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  margin-top: 12px;
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.btn:hover {
+  background: var(--ac-hover);
+}
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.btn.d {
+  background: var(--dg);
+  color: #fff;
+}
+.btn.d:hover {
+  background: #a81e1e;
+}
+.btn.s {
+  background: none;
+  border: 1px solid var(--ln);
+  color: var(--tx);
+  width: auto;
+  padding: 8px 12px;
+  margin: 0;
+  font-weight: 500;
+  font-size: 12.5px;
+  min-height: 36px;
+}
+.btn.s:hover {
+  background: var(--bg);
+}
+.btn.g {
+  background: var(--ok);
+  color: #fff;
+}
+
+.row {
+  display: flex;
+  gap: 10px;
+}
+.row > * {
+  flex: 1;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13.5px;
+}
+th, td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--ln);
+  vertical-align: middle;
+}
+th {
+  color: var(--mu);
+  font-weight: 600;
+  font-size: 12px;
+}
+
+/* Feature grid for intro */
+.features-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.feature-box {
+  border: 1px solid var(--ln);
+  border-radius: 12px;
+  padding: 18px;
+  background: var(--sf);
+}
+.feature-box i {
+  font-size: 24px;
+  margin-bottom: 10px;
+  display: inline-block;
+}
+
+/* =============================================================================
+   REGRAS RESPONSIVAS APURADAS PARA MOBILE (max-width: 768px)
+   ============================================================================= */
+@media (max-width: 768px) {
+  body {
+    padding-bottom: 72px; /* Garante espaco para a barra de navegacao inferior */
+  }
+  .top {
+    padding: 10px 14px;
+    height: 56px;
+  }
+  .brand h1 {
+    font-size: 15px;
+    gap: 6px;
+  }
+  .brand h1 .sm {
+    display: none;
+  }
+  .desktop-nav {
+    display: none !important; /* Esconde segmented control desktop no celular */
+  }
+  .mobile-controls {
+    display: flex !important;
+  }
+  .mobile-bottom-bar {
+    display: flex !important; /* Mostra a barra de navegacao inferior nativa no celular */
+  }
+  .mobile-quick-bar {
+    display: none !important;
+  }
+  .note {
+    padding: 6px 14px;
+    font-size: 11px;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px;
+  }
+  .note #txtConexao {
+    max-width: 170px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .note #badgeSessao {
+    max-width: 170px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .stage {
+    padding: 12px 14px;
+  }
+  .card {
+    padding: 14px;
+    margin-bottom: 10px;
+  }
+  .subnav {
+    margin-bottom: 14px;
+    padding-bottom: 4px;
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .subnav::-webkit-scrollbar {
+    display: none;
+  }
+  .subnav button {
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+  .panel {
+    flex-direction: column !important;
+    min-height: auto !important;
+  }
+  .side {
+    width: 100% !important;
+    flex-direction: row !important;
+    overflow-x: auto !important;
+    white-space: nowrap !important;
+    border-right: 0 !important;
+    border-bottom: 1px solid var(--ln) !important;
+    padding: 8px 10px !important;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    gap: 6px !important;
+    background: var(--bg);
+  }
+  .side::-webkit-scrollbar {
+    display: none;
+  }
+  .side button {
+    white-space: nowrap;
+    padding: 8px 14px;
+    font-size: 12.5px;
+    border: 1px solid var(--ln);
+    border-radius: 99px;
+    background: var(--sf);
+  }
+  .side button.on {
+    background: var(--ac);
+    color: var(--acx);
+    border-color: var(--ac);
+  }
+  .main {
+    padding: 14px 6px !important;
+  }
+  .row {
+    flex-direction: column !important;
+    gap: 10px !important;
+  }
+  .features-grid {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+  input, select, textarea {
+    font-size: 16px !important; /* Evita auto-zoom do Safari no iOS */
+  }
+}
+</style>
+</head>
+<body>
+
+<!-- Header Principal -->
+<header class="top">
+  <div class="brand" onclick="irPara('intro')">
+    <h1>
+      <i class="fa-solid fa-triangle-exclamation" style="color:var(--ac);"></i>
+      Alerta & Prevenção
+      <span class="sm"><i class="fa-solid fa-shield-halved"></i> Defesa Civil</span>
+    </h1>
+  </div>
+
+  <!-- Navegação Desktop (escondida no mobile) -->
+  <nav class="desktop-nav" id="topNav">
+    <button id="bIntro" class="on" onclick="irPara('intro')">
+      <i class="fa-solid fa-compass"></i> Introdução
+    </button>
+    <button id="bM" onclick="irPara('m')">
+      <i class="fa-solid fa-house-chimney-user"></i> Morador
+    </button>
+    <button id="bO" onclick="irPara('o')">
+      <i class="fa-solid fa-shield-halved"></i> Defesa Civil
+    </button>
+    <button id="bCadMorador" onclick="irPara('cad_morador')">
+      <i class="fa-solid fa-user-plus"></i> Cadastro Morador
+    </button>
+    <button id="bCadServidor" onclick="irPara('cad_servidor')">
+      <i class="fa-solid fa-id-card-clip"></i> Cadastro Servidor
+    </button>
+    <button id="bLogin" onclick="irPara('login')">
+      <i class="fa-solid fa-arrow-right-to-bracket"></i> Login
+    </button>
+    <button onclick="alternarTema()" title="Alternar tema claro/escuro">
+      <i class="fa-solid fa-circle-half-stroke"></i>
+    </button>
+  </nav>
+
+  <!-- Controles Mobile (Hambúrguer + Tema) -->
+  <div class="mobile-controls">
+    <button class="icon-btn" onclick="alternarTema()" title="Tema Claro/Escuro">
+      <i class="fa-solid fa-circle-half-stroke"></i>
+    </button>
+    <button class="icon-btn" id="btnHamburguer" onclick="toggleMenuMobile()" title="Menu de Navegação">
+      <i class="fa-solid fa-bars"></i>
+    </button>
+  </div>
+</header>
+
+
+<!-- Overlay de Fundo ao Abrir Gaveta Mobile -->
+<div class="drawer-overlay" id="drawerOverlay" onclick="fecharMenuMobile()"></div>
+
+<!-- Gaveta / Dropdown do Menu Mobile -->
+<div class="mobile-drawer" id="mobileDrawer">
+  <div class="drawer-header">
+    <div style="font-weight:700; font-size:13px; color:var(--mu); text-transform:uppercase; letter-spacing:0.5px;">
+      <i class="fa-solid fa-bars-staggered" style="color:var(--ac);"></i> Menu do Sistema
+    </div>
+    <button class="icon-btn" style="width:32px; height:32px; border:none; background:none;" onclick="fecharMenuMobile()" title="Fechar">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+  </div>
+  <button id="mBtnIntro" class="on" onclick="irPara('intro')">
+    <i class="fa-solid fa-compass"></i> Introdução e Início
+  </button>
+  <button id="mBtnM" onclick="irPara('m')">
+    <i class="fa-solid fa-house-chimney-user"></i> Painel do Morador (Cidadão)
+  </button>
+  <button id="mBtnO" onclick="irPara('o')">
+    <i class="fa-solid fa-shield-halved"></i> Painel da Defesa Civil (Servidor)
+  </button>
+  <button id="mBtnCadM" onclick="irPara('cad_morador')">
+    <i class="fa-solid fa-user-plus"></i> Cadastro de Cidadão / Morador
+  </button>
+  <button id="mBtnCadS" onclick="irPara('cad_servidor')">
+    <i class="fa-solid fa-id-card-clip"></i> Cadastro de Servidor Público
+  </button>
+  <button id="mBtnLog" onclick="irPara('login')">
+    <i class="fa-solid fa-arrow-right-to-bracket"></i> Login / Trocar de Usuário
+  </button>
+</div>
+
+<!-- Barra de Navegação Inferior Nativa para Mobile -->
+<nav class="mobile-bottom-bar" id="mobileBottomBar">
+  <button id="bbIntro" class="on" onclick="irPara('intro')">
+    <i class="fa-solid fa-compass"></i>
+    <span>Início</span>
+  </button>
+  <button id="bbM" onclick="irPara('m')">
+    <i class="fa-solid fa-house-chimney-user"></i>
+    <span>Morador</span>
+  </button>
+  <button id="bbO" onclick="irPara('o')">
+    <i class="fa-solid fa-shield-halved"></i>
+    <span>Defesa Civil</span>
+  </button>
+  <button id="bbMenu" onclick="toggleMenuMobile()">
+    <i class="fa-solid fa-bars"></i>
+    <span>Menu</span>
+  </button>
+</nav>
+
+<!-- Barra de Status Compacta -->
+<div class="note">
+  <div>
+    <i class="fa-solid fa-circle-check" style="color:var(--ok);"></i>
+    <span id="txtConexao">Conectado ao Back-end Django REST (SQLite / PostgreSQL)</span>
+  </div>
+  <div id="badgeSessao" style="font-weight:600;">
+    Sessão: Moradora Maria da Silva
+  </div>
+</div>
+
+<!-- Área Principal de Conteúdo -->
+<main class="stage" id="stage">
+  <div style="text-align:center; padding:40px; color:var(--mu);">
+    <i class="fa-solid fa-spinner fa-spin fa-2x"></i>
+    <p style="margin-top:10px;">Carregando dados do sistema...</p>
+  </div>
+</main>
+
+<script>
+/* =============================================================================
+   ESTADO GLOBAL DA APLICAÇÃO
+   ============================================================================= */
+const ESTADO = {
+  telaAtual: 'intro',
+  abaMorador: 'home',
+  abaOrgao: 'alerta',
+  token: null,
+  usuario: null,
+  usuarioCustomizado: null,
+  alertaAtivo: null,
+  mensagemAlerta: '',
+  areas: [],
+  ocorrencias: [],
+  moradorCadastro: null,
+  acoes: [],
+  prevencao: [],
+  moradoresEmergencia: [],
+  filtroAreaEmergencia: '-1',
+  sensores: [],
+  avisosSensores: [],
+  usuariosSistema: []
+};
+
+const $ = id => document.getElementById(id);
+
+function toggleMenuMobile() {
+  const drawer = $('mobileDrawer');
+  const overlay = $('drawerOverlay');
+  const btn = $('btnHamburguer');
+  const aberto = drawer.classList.toggle('open');
+  if (overlay) overlay.classList.toggle('open', aberto);
+  if (btn) btn.innerHTML = aberto ? '<i class="fa-solid fa-xmark"></i>' : '<i class="fa-solid fa-bars"></i>';
+}
+
+function fecharMenuMobile() {
+  const drawer = $('mobileDrawer');
+  const overlay = $('drawerOverlay');
+  const btn = $('btnHamburguer');
+  if (drawer) drawer.classList.remove('open');
+  if (overlay) overlay.classList.remove('open');
+  if (btn) btn.innerHTML = '<i class="fa-solid fa-bars"></i>';
+}
+
+/* =============================================================================
+   CLIENTE HTTP
+   ============================================================================= */
+async function api(url, options = {}) {
+  options.headers = options.headers || {};
+  if (ESTADO.token) {
+    options.headers['Authorization'] = 'Bearer ' + ESTADO.token;
+  }
+  if (options.body && !(options.body instanceof FormData) && typeof options.body === 'object') {
+    options.headers['Content-Type'] = 'application/json';
+    options.body = JSON.stringify(options.body);
+  }
+  const res = await fetch(url, options);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw data;
+  }
+  return data;
+}
+
+/* =============================================================================
+   INICIALIZAÇÃO DO SISTEMA
+   ============================================================================= */
+async function iniciarSistema() {
+  try {
+    const salvo = localStorage.getItem('usuario_mozart_custom');
+    if (salvo) {
+      try {
+        const u = JSON.parse(salvo);
+        ESTADO.usuarioCustomizado = u;
+        await loginComo(u.identificador, u.senha);
+      } catch (err) {
+        await loginComo('123.456.789-00', 'Senha@123');
+      }
+    } else {
+      await loginComo('123.456.789-00', 'Senha@123');
+    }
+
+    await carregarDadosComuns();
+    if (ESTADO.usuario && ESTADO.usuario.perfil === 'morador') {
+      await carregarDadosMorador();
+    }
+    irPara('intro');
+    iniciarPollingAlertas();
+  } catch (e) {
+    console.error("Erro na inicialização:", e);
+    irPara('intro');
+  }
+}
+
+async function loginComo(identificador, senha) {
+  const res = await api('/api/auth/login/', {
+    method: 'POST',
+    body: { identificador, senha }
+  });
+  if (res.requer_segundo_fator) {
+    const res2fa = await api('/api/auth/segundo-fator/', {
+      method: 'POST',
+      body: { token_temporario: res.token_temporario, codigo_totp: '000000' }
+    });
+    ESTADO.token = res2fa.token_acesso;
+    ESTADO.usuario = res2fa.usuario;
+  } else {
+    ESTADO.token = res.token_acesso;
+    ESTADO.usuario = res.usuario;
+  }
+  atualizarBadgeUsuario();
+}
+
+function atualizarBadgeUsuario() {
+  const badge = $('badgeSessao');
+  if (badge && ESTADO.usuario) {
+    const p = ESTADO.usuario.perfil === 'orgao_responsavel' ? 'Servidor Defesa Civil' : (ESTADO.usuario.perfil === 'administrador' ? 'Administrador' : 'Cidadão Morador');
+    badge.innerHTML = `Sessão: <b>${ESTADO.usuario.nome_completo}</b> (${p})`;
+  }
+}
+
+async function carregarDadosComuns() {
+  try {
+    const areas = await api('/api/areas-risco/');
+    ESTADO.areas = Array.isArray(areas) ? areas : (areas.results || []);
+
+    const acoes = await api('/api/acoes/');
+    ESTADO.acoes = Array.isArray(acoes) ? acoes : (acoes.results || []);
+
+    const prev = await api('/api/prevencao/');
+    ESTADO.prevencao = Array.isArray(prev) ? prev : (prev.results || []);
+
+    const resAlerta = await api('/api/alertas/ativo/');
+    ESTADO.alertaAtivo = resAlerta.ativo ? resAlerta.alerta : null;
+  } catch (e) {}
+}
+
+async function carregarDadosMorador() {
+  try {
+    const resMe = await api('/api/moradores/me/');
+    ESTADO.moradorCadastro = resMe.id ? resMe : null;
+    ESTADO.ocorrencias = await api('/api/ocorrencias/minhas/');
+  } catch (e) {
+    ESTADO.moradorCadastro = null;
+    ESTADO.ocorrencias = [];
+  }
+}
+
+async function carregarDadosOrgao() {
+  try {
+    const areas = await api('/api/areas-risco/');
+    ESTADO.areas = Array.isArray(areas) ? areas : (areas.results || []);
+    ESTADO.ocorrencias = await api('/api/ocorrencias/');
+    ESTADO.sensores = await api('/api/sensores/');
+    ESTADO.avisosSensores = await api('/api/sensores/avisos/');
+    try {
+      ESTADO.usuariosSistema = await api('/api/usuarios/');
+    } catch(err){}
+    await filtrarMoradoresEmergencia(ESTADO.filtroAreaEmergencia);
+  } catch (e) {}
+}
+
+function iniciarPollingAlertas() {
+  setInterval(async () => {
+    try {
+      const res = await api('/api/alertas/ativo/');
+      ESTADO.alertaAtivo = res.ativo ? res.alerta : null;
+      if (ESTADO.telaAtual === 'm' && ESTADO.abaMorador === 'home') {
+        desenhar();
+      }
+    } catch (e) {}
+  }, 6000);
+}
+
+/* =============================================================================
+   NAVEGAÇÃO
+   ============================================================================= */
+async function irPara(tela) {
+  fecharMenuMobile();
+  ESTADO.telaAtual = tela;
+  atualizarBotoesTop();
+
+  if (tela === 'o') {
+    if (!ESTADO.usuario || ESTADO.usuario.perfil === 'morador') {
+      await loginComo('111.111.111-11', 'Senha@123');
+    }
+    await carregarDadosOrgao();
+  } else if (tela === 'm') {
+    if (ESTADO.usuario && ESTADO.usuario.perfil !== 'morador') {
+      if (ESTADO.usuarioCustomizado) {
+        await loginComo(ESTADO.usuarioCustomizado.identificador, ESTADO.usuarioCustomizado.senha);
+      } else {
+        await loginComo('123.456.789-00', 'Senha@123');
+      }
+    }
+    await carregarDadosMorador();
+  }
+  desenhar();
+}
+
+function atualizarBotoesTop() {
+  const t = ESTADO.telaAtual;
+  // Desktop segmented bar
+  if ($('bIntro')) $('bIntro').className = t === 'intro' ? 'on' : '';
+  if ($('bM')) $('bM').className = t === 'm' ? 'on' : '';
+  if ($('bO')) $('bO').className = t === 'o' ? 'on' : '';
+  if ($('bCadMorador')) $('bCadMorador').className = t === 'cad_morador' ? 'on' : '';
+  if ($('bCadServidor')) $('bCadServidor').className = t === 'cad_servidor' ? 'on' : '';
+  if ($('bLogin')) $('bLogin').className = t === 'login' ? 'on' : '';
+
+  // Mobile drawer
+  if ($('mBtnIntro')) $('mBtnIntro').className = t === 'intro' ? 'on' : '';
+  if ($('mBtnM')) $('mBtnM').className = t === 'm' ? 'on' : '';
+  if ($('mBtnO')) $('mBtnO').className = t === 'o' ? 'on' : '';
+  if ($('mBtnCadM')) $('mBtnCadM').className = t === 'cad_morador' ? 'on' : '';
+  if ($('mBtnCadS')) $('mBtnCadS').className = t === 'cad_servidor' ? 'on' : '';
+  if ($('mBtnLog')) $('mBtnLog').className = t === 'login' ? 'on' : '';
+
+  // Mobile bottom bar
+  if ($('bbIntro')) $('bbIntro').className = t === 'intro' ? 'on' : '';
+  if ($('bbM')) $('bbM').className = t === 'm' ? 'on' : '';
+  if ($('bbO')) $('bbO').className = t === 'o' ? 'on' : '';
+  if ($('bbMenu')) $('bbMenu').className = (t === 'cad_morador' || t === 'cad_servidor' || t === 'login') ? 'on' : '';
+}
+
+function navMorador(aba) {
+  ESTADO.abaMorador = aba;
+  desenhar();
+}
+
+function navOrgao(aba) {
+  ESTADO.abaOrgao = aba;
+  desenhar();
+}
+
+function alternarTema() {
+  const root = document.documentElement;
+  const atual = root.getAttribute('data-theme');
+  root.setAttribute('data-theme', atual === 'dark' ? 'light' : 'dark');
+}
+
+function desenhar() {
+  const stage = $('stage');
+  switch (ESTADO.telaAtual) {
+    case 'intro': stage.innerHTML = renderTelaIntroducao(); break;
+    case 'login': stage.innerHTML = renderTelaLogin(); break;
+    case 'cad_morador': stage.innerHTML = renderTelaCadastroMorador(); break;
+    case 'cad_servidor': stage.innerHTML = renderTelaCadastroServidor(); break;
+    case 'm': stage.innerHTML = renderMoradorLayout(); break;
+    case 'o': stage.innerHTML = renderOrgaoPainel(); break;
+    default: stage.innerHTML = renderTelaIntroducao();
+  }
+}
+
+/* =============================================================================
+   1. TELA DE INTRODUÇÃO
+   ============================================================================= */
+function renderTelaIntroducao() {
+  return `
+    <div style="max-width:980px; margin:0 auto;">
+      <div style="text-align:center; margin-bottom:20px;">
+        <span class="tag b" style="font-size:12px; padding:4px 12px; margin-bottom:8px;">
+          <i class="fa-solid fa-shield-halved"></i> Defesa Civil de Alagoas & Gestão de Riscos
+        </span>
+        <h2>Sistema Integrado de Alerta e Prevenção de Desastres</h2>
+        <p class="sm" style="font-size:13.5px; max-width:680px; margin:6px auto 0;">
+          Prevenção de acidentes, monitoramento contínuo de encostas e comunicação em tempo real entre moradores e os técnicos da Defesa Civil.
+        </p>
+      </div>
+
+      <div class="features-grid">
+        <div class="feature-box">
+          <i class="fa-solid fa-bell" style="color:var(--dg);"></i>
+          <h3>Alertas em Tempo Real</h3>
+          <p class="sm">Notificações imediatas para evacuação segura ao menor indício de risco crítico.</p>
+        </div>
+
+        <div class="feature-box">
+          <i class="fa-solid fa-map-location-dot" style="color:var(--ac);"></i>
+          <h3>Telemetria de Encostas</h3>
+          <p class="sm">Acompanhamento contínuo dos pluviômetros e estações meteorológicas em Maceió.</p>
+        </div>
+
+        <div class="feature-box">
+          <i class="fa-solid fa-wheelchair" style="color:var(--ok);"></i>
+          <h3>Resgate Prioritário</h3>
+          <p class="sm">Cadastro confidencial (LGPD) de famílias com cadeirantes, idosos e pessoas acamadas.</p>
+        </div>
+
+        <div class="feature-box">
+          <i class="fa-solid fa-bullhorn" style="color:var(--wn);"></i>
+          <h3>Canal da Comunidade</h3>
+          <p class="sm">Envio de fotos e relatos de trincas, água barrenta e solo cedendo para vistoria rápida.</p>
+        </div>
+      </div>
+
+      <div class="card" style="padding:20px; text-align:center;">
+        <h3 style="justify-content:center; margin-bottom:12px;">
+          <i class="fa-solid fa-circle-nodes" style="color:var(--ac);"></i> Selecione como deseja navegar no sistema:
+        </h3>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:center;">
+          <button class="btn" style="width:auto; padding:10px 18px;" onclick="irPara('m')">
+            <i class="fa-solid fa-house-chimney-user"></i> Acessar Painel do Morador
+          </button>
+          <button class="btn" style="width:auto; padding:10px 18px; background:var(--ac-hover);" onclick="irPara('o')">
+            <i class="fa-solid fa-shield-halved"></i> Painel da Defesa Civil
+          </button>
+          <button class="btn s" onclick="irPara('cad_morador')">
+            <i class="fa-solid fa-user-plus"></i> Cadastro de Cidadão
+          </button>
+          <button class="btn s" onclick="irPara('cad_servidor')">
+            <i class="fa-solid fa-id-card-clip"></i> Cadastro de Servidor
+          </button>
+          <button class="btn s" onclick="irPara('login')">
+            <i class="fa-solid fa-arrow-right-to-bracket"></i> Acessar com Login
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/* =============================================================================
+   2. PÁGINA DE LOGIN
+   ============================================================================= */
+function renderTelaLogin() {
+  return `
+    <div class="card" style="max-width:440px; margin:10px auto; padding:20px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h2><i class="fa-solid fa-arrow-right-to-bracket" style="color:var(--ac);"></i> Acesso ao Sistema</h2>
+        <button class="btn s" onclick="irPara('intro')"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <p class="sm" style="margin-top:0;">Autenticação segura de Cidadãos e Agentes da Defesa Civil.</p>
+
+      <div id="login_msg_erro" style="display:none; margin:10px 0;" class="card al"></div>
+
+      <form onsubmit="fazerLogin(event)" style="margin-top:12px;">
+        <label><i class="fa-solid fa-id-card"></i> CPF ou E-mail</label>
+        <input id="login_id" placeholder="Digite seu CPF ou E-mail" required value="${ESTADO.usuarioCustomizado ? ESTADO.usuarioCustomizado.identificador : '123.456.789-00'}">
+
+        <label><i class="fa-solid fa-lock"></i> Senha</label>
+        <input type="password" id="login_pass" placeholder="Digite sua senha" required value="Senha@123">
+
+        <button type="submit" class="btn" id="btnLogin">
+          <i class="fa-solid fa-right-to-bracket"></i> Entrar no Sistema
+        </button>
+      </form>
+
+      <div style="margin-top:16px; text-align:center;">
+        <span class="sm">Ainda não possui uma conta?</span>
+        <div style="display:flex; gap:8px; justify-content:center; margin-top:8px;">
+          <button class="btn s" style="color:var(--ac); font-weight:600;" onclick="irPara('cad_morador')">
+            <i class="fa-solid fa-user-plus"></i> Novo Cidadão
+          </button>
+          <button class="btn s" style="color:var(--ac); font-weight:600;" onclick="irPara('cad_servidor')">
+            <i class="fa-solid fa-id-card-clip"></i> Novo Servidor
+          </button>
+        </div>
+      </div>
+
+      <div style="margin-top:18px; border-top:1px solid var(--ln); padding-top:12px;">
+        <span class="sm" style="display:block; margin-bottom:6px; font-weight:600;">
+          <i class="fa-solid fa-bolt" style="color:var(--wn);"></i> Acesso Rápido de Demonstração:
+        </span>
+        <div style="display:flex; flex-direction:column; gap:6px;">
+          <button class="btn s" style="width:100%; text-align:left;" onclick="logarDemo('123.456.789-00', 'Senha@123', 'm')">
+            <i class="fa-solid fa-user"></i> Cidadã: Maria da Silva (Moradora)
+          </button>
+          <button class="btn s" style="width:100%; text-align:left;" onclick="logarDemo('111.111.111-11', 'Senha@123', 'o')">
+            <i class="fa-solid fa-shield-halved"></i> Servidor: Defesa Civil de Maceió (2FA)
+          </button>
+          <button class="btn s" style="width:100%; text-align:left;" onclick="logarDemo('000.000.000-00', 'Senha@123', 'o')">
+            <i class="fa-solid fa-gear"></i> Administrador Geral
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+async function fazerLogin(e) {
+  e.preventDefault();
+  const id = $('login_id').value.trim();
+  const senha = $('login_pass').value;
+  const erroBox = $('login_msg_erro');
+  erroBox.style.display = 'none';
+
+  const btn = $('btnLogin');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Autenticando...';
+
+  try {
+    await loginComo(id, senha);
+    ESTADO.usuarioCustomizado = { identificador: id, senha: senha };
+    try { localStorage.setItem('usuario_mozart_custom', JSON.stringify(ESTADO.usuarioCustomizado)); } catch(e) {}
+
+    if (ESTADO.usuario && (ESTADO.usuario.perfil === 'orgao_responsavel' || ESTADO.usuario.perfil === 'administrador')) {
+      irPara('o');
+    } else {
+      irPara('m');
+    }
+  } catch (err) {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i> Entrar no Sistema';
+    erroBox.innerHTML = `<h3><i class="fa-solid fa-triangle-exclamation"></i> Erro de Autenticação</h3><p class="sm">${err?.mensagem || err?.detail || 'Identificador ou senha incorretos.'}</p>`;
+    erroBox.style.display = 'block';
+  }
+}
+
+async function logarDemo(id, pass, tela) {
+  ESTADO.usuarioCustomizado = null;
+  try { localStorage.removeItem('usuario_mozart_custom'); } catch(e) {}
+  await loginComo(id, pass);
+  irPara(tela);
+}
+
+/* =============================================================================
+   3. CADASTRO DE MORADOR (CIDADÃO)
+   ============================================================================= */
+function renderTelaCadastroMorador() {
+  const areas = ESTADO.areas;
+  return `
+    <div class="card" style="max-width:600px; margin:10px auto; padding:20px;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h2><i class="fa-solid fa-user-plus" style="color:var(--ac);"></i> Cadastro de Cidadão / Morador</h2>
+        <button class="btn s" onclick="irPara('intro')"><i class="fa-solid fa-xmark"></i> Fechar</button>
+      </div>
+      <p class="sm" style="margin-top:2px; margin-bottom:12px;">
+        Cadastre sua residência para receber alertas da Defesa Civil e garantir resgate prioritário.
+      </p>
+
+      <div id="cad_msg_erro" style="display:none; margin-bottom:12px;" class="card al"></div>
+      <div id="cad_msg_sucesso" style="display:none; margin-bottom:12px;" class="card okc"></div>
+
+      <form onsubmit="salvarCadastroMorador(event)">
+        <h3 style="font-size:13.5px; border-bottom:1px solid var(--ln); padding-bottom:4px; margin-top:10px;">
+          <i class="fa-solid fa-id-card"></i> 1. Identificação Pessoal e Acesso
+        </h3>
+
+        <label>Nome Completo *</label>
+        <input id="cm_nome" placeholder="Seu nome completo" required>
+
+        <div class="row">
+          <div>
+            <label>CPF *</label>
+            <input id="cm_cpf" placeholder="000.000.000-00" required>
+          </div>
+          <div>
+            <label>Celular / WhatsApp *</label>
+            <input id="cm_cel" placeholder="(82) 99999-9999" required>
+          </div>
+        </div>
+
+        <label>E-mail *</label>
+        <input type="email" id="cm_email" placeholder="seuemail@exemplo.com" required>
+
+        <div class="row">
+          <div>
+            <label>Senha *</label>
+            <input type="password" id="cm_senha" placeholder="Mínimo 6 dígitos" required>
+          </div>
+          <div>
+            <label>Confirmar Senha *</label>
+            <input type="password" id="cm_conf_senha" placeholder="Repita a senha" required>
+          </div>
+        </div>
+
+        <h3 style="font-size:13.5px; border-bottom:1px solid var(--ln); padding-bottom:4px; margin-top:14px;">
+          <i class="fa-solid fa-map-location-dot"></i> 2. Endereço e Área de Risco Vinculada
+        </h3>
+
+        <label>Área de Risco Onde Você Reside *</label>
+        <select id="cm_area" required>
+          ${areas.map(a => `<option value="${a.id}">${a.nome} (${a.bairro || 'Maceió'})</option>`).join('')}
+        </select>
+
+        <label>Endereço / Logradouro e Número</label>
+        <input id="cm_end" placeholder="Ex: Rua das Acácias, 150" value="Rua das Acácias, 150" required>
+
+        <div class="row">
+          <div>
+            <label>Bairro</label>
+            <input id="cm_bairro" value="Pinheiro" required>
+          </div>
+          <div>
+            <label>CEP</label>
+            <input id="cm_cep" value="57000-000">
+          </div>
+        </div>
+
+        <h3 style="font-size:13.5px; border-bottom:1px solid var(--ln); padding-bottom:4px; margin-top:14px;">
+          <i class="fa-solid fa-users"></i> 3. Composição Familiar e Socorro Prioritário (LGPD)
+        </h3>
+
+        <div class="row">
+          <div>
+            <label>Pessoas na Residência</label>
+            <input type="number" id="cm_pessoas" value="1" min="1">
+          </div>
+          <div>
+            <label>Cadeirantes</label>
+            <input type="number" id="cm_cad" value="0" min="0">
+          </div>
+        </div>
+
+        <label>Possui alguém idoso, acamado ou com necessidade especial?</label>
+        <select id="cm_esp">
+          <option value="nao">Não</option>
+          <option value="sim">Sim (necessita apoio prioritário de resgate)</option>
+        </select>
+
+        <button type="submit" class="btn" id="btnSalvarMorador">
+          <i class="fa-solid fa-check"></i> Concluir Cadastro de Morador
+        </button>
+      </form>
+    </div>
+  `;
+}
+
+async function salvarCadastroMorador(e) {
+  e.preventDefault();
+  const erroBox = $('cad_msg_erro');
+  const sucBox = $('cad_msg_sucesso');
+  erroBox.style.display = 'none';
+  sucBox.style.display = 'none';
+
+  const nome = $('cm_nome').value.trim();
+  const cpf = $('cm_cpf').value.trim();
+  const email = $('cm_email').value.trim();
+  const cel = $('cm_cel').value.trim();
+  const senha = $('cm_senha').value;
+  const confSenha = $('cm_conf_senha').value;
+  const areaId = parseInt($('cm_area').value);
+  const end = $('cm_end').value.trim();
+  const bairro = $('cm_bairro').value.trim();
+  const cep = $('cm_cep').value.trim();
+  const pessoas = parseInt($('cm_pessoas').value) || 1;
+  const cadeirantes = parseInt($('cm_cad').value) || 0;
+  const esp = $('cm_esp').value === 'sim';
+
+  if (senha !== confSenha) {
+    erroBox.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> A confirmação de senha não confere.';
+    erroBox.style.display = 'block';
+    return;
+  }
+
+  const btn = $('btnSalvarMorador');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Cadastrando...';
+
+  try {
+    const res = await api('/api/auth/cadastro/', {
+      method: 'POST',
+      body: {
+        nome_completo: nome,
+        cpf: cpf,
+        email: email,
+        celular: cel,
+        senha: senha,
+        perfil: 'morador',
+        area_risco_id: areaId,
+        logradouro: end,
+        bairro: bairro,
+        cep: cep,
+        quantidade_pessoas_residencia: pessoas,
+        possui_cadeirante: cadeirantes > 0,
+        quantidade_cadeirantes: cadeirantes,
+        possui_necessidade_especial: esp
+      }
+    });
+
+    sucBox.innerHTML = `<i class="fa-solid fa-circle-check"></i> Conta criada com sucesso para ${nome}! Redirecionando...`;
+    sucBox.style.display = 'block';
+
+    ESTADO.usuarioCustomizado = { identificador: cpf, senha: senha };
+    try { localStorage.setItem('usuario_mozart_custom', JSON.stringify(ESTADO.usuarioCustomizado)); } catch(e) {}
+
+    ESTADO.token = res.token_acesso;
+    ESTADO.usuario = res.usuario;
+
+    await carregarDadosMorador();
+    await carregarDadosComuns();
+
+    setTimeout(() => {
+      irPara('m');
+    }, 1200);
+
+  } catch (err) {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-check"></i> Concluir Cadastro de Morador';
+    let msg = 'Erro ao cadastrar morador.';
+    if (err && typeof err === 'object') {
+      msg = Object.values(err).flat().join(' ');
+    }
+    erroBox.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> ${msg}`;
+    erroBox.style.display = 'block';
+  }
+}
+
+/* =============================================================================
+   4. CADASTRO DE SERVIDOR PÚBLICO (DEFESA CIVIL)
+   ============================================================================= */
+function renderTelaCadastroServidor() {
+  return `
+    <div class="card" style="max-width:600px; margin:10px auto; padding:20px;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h2><i class="fa-solid fa-id-card-clip" style="color:var(--ac);"></i> Cadastro de Servidor Público</h2>
+        <button class="btn s" onclick="irPara('intro')"><i class="fa-solid fa-xmark"></i> Fechar</button>
+      </div>
+      <p class="sm" style="margin-top:2px; margin-bottom:12px;">
+        Credenciamento de Agentes da Defesa Civil e Corpo de Bombeiros com autenticação em duas etapas (2FA).
+      </p>
+
+      <div id="cs_msg_erro" style="display:none; margin-bottom:12px;" class="card al"></div>
+      <div id="cs_msg_sucesso" style="display:none; margin-bottom:12px;" class="card okc"></div>
+
+      <form onsubmit="salvarCadastroServidor(event)">
+        <h3 style="font-size:13.5px; border-bottom:1px solid var(--ln); padding-bottom:4px; margin-top:10px;">
+          <i class="fa-solid fa-id-badge"></i> 1. Dados Pessoais e Funcionais
+        </h3>
+
+        <label>Nome Completo do Servidor *</label>
+        <input id="cs_nome" placeholder="Ex: Cap. Carlos Oliveira" required>
+
+        <div class="row">
+          <div>
+            <label>CPF *</label>
+            <input id="cs_cpf" placeholder="000.000.000-00" required>
+          </div>
+          <div>
+            <label>Celular Funcional *</label>
+            <input id="cs_cel" placeholder="(82) 99111-2233" required>
+          </div>
+        </div>
+
+        <label>E-mail Institucional (@gov.br ou oficial) *</label>
+        <input type="email" id="cs_email" placeholder="servidor@defesacivil.al.gov.br" required>
+
+        <div class="row">
+          <div>
+            <label>Senha Forte *</label>
+            <input type="password" id="cs_senha" placeholder="Mínimo 6 caracteres" required>
+          </div>
+          <div>
+            <label>Confirmar Senha *</label>
+            <input type="password" id="cs_conf_senha" placeholder="Repita a senha" required>
+          </div>
+        </div>
+
+        <h3 style="font-size:13.5px; border-bottom:1px solid var(--ln); padding-bottom:4px; margin-top:14px;">
+          <i class="fa-solid fa-shield-halved"></i> 2. Órgão, Instituição e Cargo
+        </h3>
+
+        <label>Órgão / Instituição Vinculada *</label>
+        <select id="cs_orgao" required>
+          <option>Defesa Civil Municipal de Maceió</option>
+          <option>Defesa Civil Estadual de Alagoas</option>
+          <option>Corpo de Bombeiros Militar de Alagoas (CBMAL)</option>
+          <option>SEMINFRA - Secretaria Municipal de Infraestrutura</option>
+          <option>Secretaria Municipal de Meio Ambiente</option>
+        </select>
+
+        <div class="row">
+          <div>
+            <label>Cargo / Função</label>
+            <input id="cs_cargo" value="Coordenador Operacional" required>
+          </div>
+          <div>
+            <label>Matrícula Funcional</label>
+            <input id="cs_matricula" placeholder="Ex: DC-2026-088" value="DC-2026-088">
+          </div>
+        </div>
+
+        <button type="submit" class="btn" id="btnSalvarServidor" style="margin-top:16px;">
+          <i class="fa-solid fa-shield"></i> Cadastrar Servidor e Acessar Painel
+        </button>
+      </form>
+    </div>
+  `;
+}
+
+async function salvarCadastroServidor(e) {
+  e.preventDefault();
+  const erroBox = $('cs_msg_erro');
+  const sucBox = $('cs_msg_sucesso');
+  erroBox.style.display = 'none';
+  sucBox.style.display = 'none';
+
+  const nome = $('cs_nome').value.trim();
+  const cpf = $('cs_cpf').value.trim();
+  const email = $('cs_email').value.trim();
+  const cel = $('cs_cel').value.trim();
+  const senha = $('cs_senha').value;
+  const confSenha = $('cs_conf_senha').value;
+  const orgao = $('cs_orgao').value;
+  const cargo = $('cs_cargo').value.trim();
+  const matricula = $('cs_matricula').value.trim();
+
+  if (senha !== confSenha) {
+    erroBox.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> A confirmação de senha não confere.';
+    erroBox.style.display = 'block';
+    return;
+  }
+
+  const btn = $('btnSalvarServidor');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Credenciando servidor...';
+
+  try {
+    const res = await api('/api/auth/cadastro-servidor/', {
+      method: 'POST',
+      body: {
+        nome_completo: nome,
+        cpf: cpf,
+        email: email,
+        celular: cel,
+        senha: senha,
+        orgao_instituicao: orgao,
+        cargo_funcao: cargo,
+        matricula_funcional: matricula
+      }
+    });
+
+    sucBox.innerHTML = `<i class="fa-solid fa-circle-check"></i> Servidor ${nome} cadastrado! Redirecionando...`;
+    sucBox.style.display = 'block';
+
+    ESTADO.usuarioCustomizado = { identificador: cpf, senha: senha };
+    try { localStorage.setItem('usuario_mozart_custom', JSON.stringify(ESTADO.usuarioCustomizado)); } catch(e) {}
+
+    ESTADO.token = res.token_acesso;
+    ESTADO.usuario = res.usuario;
+
+    await carregarDadosOrgao();
+    await carregarDadosComuns();
+
+    setTimeout(() => {
+      irPara('o');
+    }, 1200);
+
+  } catch (err) {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-shield"></i> Cadastrar Servidor e Acessar Painel';
+    let msg = 'Erro ao cadastrar servidor.';
+    if (err && typeof err === 'object') {
+      msg = Object.values(err).flat().join(' ');
+    }
+    erroBox.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> ${msg}`;
+    erroBox.style.display = 'block';
+  }
+}
+
+/* =============================================================================
+   5. PAINEL DO MORADOR (WEB RESPONSIVO REAL - SEM MOLDURA DE CELULAR)
+   ============================================================================= */
+function renderMoradorLayout() {
+  const abas = [
+    { id: 'home', icon: 'fa-solid fa-house', label: 'Início & Alertas' },
+    { id: 'oc', icon: 'fa-solid fa-bullhorn', label: 'Notificar Ocorrência' },
+    { id: 'ac', icon: 'fa-solid fa-trowel-bricks', label: 'Ações do Órgão' },
+    { id: 'pv', icon: 'fa-solid fa-shield-heart', label: 'Prevenção & Preparação' },
+    { id: 'cd', icon: 'fa-solid fa-id-badge', label: 'Meu Cadastro' }
+  ];
+
+  let conteudo = '';
+  switch (ESTADO.abaMorador) {
+    case 'home': conteudo = telaMHome(); break;
+    case 'oc': conteudo = telaMOc(); break;
+    case 'ac': conteudo = telaMAc(); break;
+    case 'pv': conteudo = telaMPv(); break;
+    case 'cd': conteudo = telaMCd(); break;
+  }
+
+  return `
+    <div>
+      <nav class="subnav">
+        ${abas.map(a => `
+          <button class="${ESTADO.abaMorador === a.id ? 'on' : ''}" onclick="navMorador('${a.id}')">
+            <i class="${a.icon}"></i>
+            <span>${a.label}</span>
+          </button>
+        `).join('')}
+      </nav>
+      <div>${conteudo}</div>
+    </div>
+  `;
+}
+
+function telaMHome() {
+  const a = ESTADO.alertaAtivo;
+  const u = ESTADO.usuario;
+  const nomeMorador = u ? u.nome_completo.split(' ')[0] : 'Maria';
+  const nomeCompleto = u ? u.nome_completo : 'Maria da Silva';
+  const areaNome = (ESTADO.moradorCadastro && ESTADO.moradorCadastro.nome_area_risco) ? ESTADO.moradorCadastro.nome_area_risco : 'Encosta do Pinheiro';
+
+  return `
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <div>
+        <h2>Olá, ${nomeMorador}! 👋</h2>
+        <span class="sm"><i class="fa-solid fa-user-check"></i> ${nomeCompleto} · Área: <b>${areaNome}</b></span>
+      </div>
+      <button class="btn s" onclick="irPara('login')"><i class="fa-solid fa-arrow-right-from-bracket"></i> Trocar</button>
+    </div>
+
+    ${a ? `
+      <div class="card al" style="border-width:2px;">
+        <h3><i class="fa-solid fa-triangle-exclamation"></i> ${a.nivel} – ${a.area_nome || areaNome}</h3>
+        <p style="margin:4px 0;">
+          <span class="tag r"><i class="fa-solid fa-fire"></i> Gravidade: ${a.gravidade}</span>
+          <span class="tag"><i class="fa-regular fa-clock"></i> ${a.hora_formatada || 'Agora'}</span>
+        </p>
+        <p style="margin:6px 0 0; font-weight:600;">${a.descricao_orientacoes}</p>
+        <div style="margin-top:10px;">
+          <a href="tel:199" class="btn d" style="display:inline-flex; width:auto; text-decoration:none;">
+            <i class="fa-solid fa-phone"></i> Ligar 199 (Defesa Civil)
+          </a>
+        </div>
+      </div>
+    ` : `
+      <div class="card okc">
+        <h3><i class="fa-solid fa-circle-check"></i> Sem alertas ativos no momento</h3>
+        <span class="sm">Você mora na <b>${areaNome}</b>. Avisaremos aqui e por notificação em caso de riscos geológicos ou chuvas intensas.</span>
+      </div>
+    `}
+
+    <div class="row" style="margin-top:10px;">
+      <div class="card">
+        <h3><i class="fa-solid fa-cloud-rain" style="color:var(--ac);"></i> Telemetria Local</h3>
+        <span class="sm">Chuva acumulada em 24h: <b>18.4 mm</b></span><br>
+        <span class="sm">Estabilidade do solo: <span class="tag g"><i class="fa-solid fa-circle"></i> Estável</span></span>
+      </div>
+      <div class="card">
+        <h3><i class="fa-solid fa-triangle-exclamation" style="color:var(--wn);"></i> Notou Algo Estranho?</h3>
+        <span class="sm">Rachaduras em casas, solo cedendo ou água barrenta na encosta.</span><br>
+        <button class="btn s" style="margin-top:8px;" onclick="navMorador('oc')">
+          <i class="fa-solid fa-bullhorn"></i> Notificar Ocorrência
+        </button>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:6px;">
+      <h3><i class="fa-solid fa-trowel-bricks" style="color:var(--ac);"></i> Obras e Ações em Andamento</h3>
+      <span class="sm">Obra de contenção de encosta na Encosta do Pinheiro – Execução técnica preventiva.</span><br>
+      <button class="btn s" style="margin-top:8px;" onclick="navMorador('ac')">
+        <i class="fa-solid fa-list-check"></i> Ver Relatório de Ações
+      </button>
+    </div>
+  `;
+}
+
+function telaMOc() {
+  const ocs = ESTADO.ocorrencias || [];
+  return `
+    <h2><i class="fa-solid fa-bullhorn" style="color:var(--ac);"></i> Notificar Ocorrência ao Órgão</h2>
+    <span class="sm">Isto não é um alerta de evacuação: o órgão responsável avalia tecnicamente e toma as providências.</span>
+
+    <div class="card" style="margin-top:10px;">
+      <form onsubmit="enviarOcorrencia(event)">
+        <label>Tipo de Anomalia</label>
+        <select id="oc_tipo">
+          <option>Rachadura em casa</option>
+          <option>Solo cedendo</option>
+          <option>Muro ou barreira danificado</option>
+          <option>Água barrenta em nascente</option>
+          <option>Outro</option>
+        </select>
+
+        <label>Localização</label>
+        <input id="oc_local" placeholder="Endereço ou ponto no mapa" required value="Rua das Acácias, 120">
+
+        <label>Descrição</label>
+        <textarea id="oc_desc" placeholder="O que você viu?" required>Fissuras aumentando na parede da residência após a chuva.</textarea>
+
+        <label>Fotos (opcional)</label>
+        <button type="button" class="btn s" onclick="this.innerHTML='<i class=\\'fa-solid fa-circle-check\\' style=\\'color:var(--ok);\\'></i> 2 Fotos Anexadas'">
+          <i class="fa-solid fa-camera"></i> Anexar Fotos
+        </button>
+
+        <button type="submit" class="btn" id="btnEnviarOc" style="width:auto; margin-top:12px;">
+          <i class="fa-solid fa-paper-plane"></i> Enviar ao Órgão Responsável
+        </button>
+      </form>
+    </div>
+
+    <h3 style="margin-top:18px;"><i class="fa-solid fa-clock-rotate-left"></i> Minhas Notificações</h3>
+    ${ocs.length === 0 ? '<span class="sm">Nenhuma ocorrência registrada.</span>' : ''}
+    ${ocs.map(o => `
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+          <b>${o.tipo}</b>
+          <span class="tag ${o.situacao === 'Resolvida' ? 'g' : (o.situacao === 'Improcedente' ? 'r' : '')}">${o.situacao}</span>
+        </div>
+        <span class="sm"><i class="fa-solid fa-location-dot"></i> ${o.localizacao}</span>
+        <p class="sm" style="margin:4px 0;">${o.descricao}</p>
+        ${o.parecer_orgao ? `<p class="sm" style="margin:4px 0 0; color:var(--ok); font-weight:600;"><i class="fa-solid fa-user-check"></i> Parecer: ${o.parecer_orgao}</p>` : ''}
+      </div>
+    `).join('')}
+  `;
+}
+
+async function enviarOcorrencia(e) {
+  e.preventDefault();
+  const tipo = $('oc_tipo').value;
+  const localizacao = $('oc_local').value;
+  const descricao = $('oc_desc').value;
+  const btn = $('btnEnviarOc');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Enviando...';
+
+  try {
+    const nova = await api('/api/ocorrencias/notificar/', {
+      method: 'POST',
+      body: { tipo, localizacao, descricao }
+    });
+    ESTADO.ocorrencias.unshift(nova);
+    alert("Ocorrência enviada com sucesso! A Defesa Civil foi notificada.");
+    desenhar();
+  } catch (err) {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Enviar ao Órgão Responsável';
+    alert("Erro ao enviar: " + (err.mensagem || JSON.stringify(err)));
+  }
+}
+
+function telaMAc() {
+  const acoes = ESTADO.acoes.length ? ESTADO.acoes : [
+    { titulo: 'Obra de contenção de encosta', nome_area: 'Encosta do Pinheiro', tipo: 'Ação em andamento', texto: 'Instalação de muro de arrimo e drenagem. Previsão: 45 dias.' },
+    { titulo: 'Limpeza de canais', nome_area: 'Baixa do Jaraguá', tipo: 'Concluída', texto: 'Canais desobstruídos antes do período de chuvas.' },
+    { titulo: 'Comunicado Oficial', nome_area: 'Todas as áreas', tipo: 'Comunicado', texto: 'Simulado de evacuação no dia 15/11, às 9h.' }
+  ];
+  return `
+    <h2><i class="fa-solid fa-trowel-bricks" style="color:var(--ac);"></i> Ações do Poder Público</h2>
+    <span class="sm">Obras e intervenções preventivas executadas pela Defesa Civil e Prefeitura de Maceió.</span>
+
+    <div style="margin-top:12px;">
+      ${acoes.map(x => `
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="tag ${x.tipo === 'Concluída' ? 'g' : (x.tipo === 'Comunicado' ? 'b' : '')}">${x.tipo}</span>
+            <span class="sm"><i class="fa-solid fa-map-pin"></i> ${x.nome_area || 'Geral'}</span>
+          </div>
+          <h3 style="margin-top:6px;">${x.titulo}</h3>
+          <span class="sm">${x.texto}</span>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function telaMPv() {
+  const prev = ESTADO.prevencao.length ? ESTADO.prevencao : [
+    { titulo: 'Antes: prepare-se', conteudo: 'Separe documentos, lanterna, água e remédios em uma mochila. Combine com a família um ponto de encontro seguro.' },
+    { titulo: 'Durante: o que fazer', conteudo: 'Saia da casa se receber alerta de nível Emergência. Não volte para buscar objetos. Siga as orientações da Defesa Civil.' },
+    { titulo: 'Depois: retorno seguro', conteudo: 'Só volte quando o órgão liberar. Observe rachaduras novas e notifique pelo app.' }
+  ];
+  return `
+    <h2><i class="fa-solid fa-shield-heart" style="color:var(--ok);"></i> Prevenção e Preparação</h2>
+    <span class="sm">Guias práticos para garantir a segurança da sua família.</span>
+
+    <div class="card okc" style="margin:12px 0;">
+      <h3><i class="fa-solid fa-phone"></i> Telefones de Emergência</h3>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:8px;">
+        <a href="tel:199" class="btn s"><i class="fa-solid fa-phone"></i> 199 Defesa Civil</a>
+        <a href="tel:193" class="btn s"><i class="fa-solid fa-phone"></i> 193 Bombeiros</a>
+        <a href="tel:192" class="btn s"><i class="fa-solid fa-phone"></i> 192 SAMU</a>
+        <a href="tel:190" class="btn s"><i class="fa-solid fa-phone"></i> 190 Polícia</a>
+      </div>
+    </div>
+
+    ${prev.map(x => `
+      <details class="card" style="cursor:pointer;">
+        <summary style="font-weight:600;"><i class="fa-solid fa-chevron-right" style="color:var(--ac); margin-right:6px;"></i> ${x.titulo}</summary>
+        <p class="sm" style="margin:10px 0 0 20px;">${x.conteudo}</p>
+      </details>
+    `).join('')}
+  `;
+}
+
+function telaMCd() {
+  const u = ESTADO.usuario || {};
+  const c = ESTADO.moradorCadastro || {
+    nome_completo: u.nome_completo || 'Maria da Silva',
+    cpf: u.cpf || '123.456.789-00',
+    celular: u.celular || '(82) 99999-0000',
+    logradouro: 'Rua das Acácias, 120 – Pinheiro, Maceió/AL',
+    nome_area_risco: 'Encosta do Pinheiro',
+    quantidade_pessoas_residencia: 4,
+    possui_cadeirante: true,
+    quantidade_cadeirantes: 1,
+    possui_necessidade_especial: false
+  };
+  return `
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h2><i class="fa-solid fa-id-badge" style="color:var(--ac);"></i> Meu Cadastro de Morador</h2>
+      <button class="btn s" onclick="irPara('cad_morador')"><i class="fa-solid fa-plus"></i> Novo</button>
+    </div>
+    <div class="card okc sm" style="margin-top:8px;">
+      <i class="fa-solid fa-lock"></i> Dados de saúde e mobilidade protegidos pela LGPD e usados exclusivamente para agilizar o socorro prioritário.
+    </div>
+
+    <div class="card" style="margin-top:10px;">
+      <form onsubmit="salvarMeuCadastro(event)">
+        <label>Nome Completo</label>
+        <input id="cd_nome" value="${c.nome_completo || u.nome_completo || ''}" required>
+
+        <label>CPF (não pode ser alterado)</label>
+        <input value="${c.cpf || u.cpf || '123.456.789-00'}" readonly>
+
+        <label>Celular / WhatsApp</label>
+        <input id="cd_cel" value="${c.celular || u.celular || ''}" required>
+
+        <label>Endereço Residencial</label>
+        <input id="cd_end" value="${c.logradouro || c.endereco_completo || 'Rua das Acácias, 120 – Pinheiro, Maceió/AL'}" required>
+
+        <label>Área de Risco Vinculada</label>
+        <input value="${c.nome_area_risco || 'Encosta do Pinheiro'}" readonly>
+
+        <div class="row">
+          <div>
+            <label>Pessoas na Casa</label>
+            <input type="number" id="cd_pessoas" value="${c.quantidade_pessoas_residencia || 1}" min="1">
+          </div>
+          <div>
+            <label>Cadeirantes</label>
+            <input type="number" id="cd_cad" value="${c.quantidade_cadeirantes || 0}" min="0">
+          </div>
+        </div>
+
+        <label>Alguém doente ou com necessidade especial?</label>
+        <select id="cd_esp">
+          <option ${!c.possui_necessidade_especial ? 'selected' : ''}>Não</option>
+          <option ${c.possui_necessidade_especial ? 'selected' : ''}>Sim</option>
+        </select>
+
+        <button type="submit" class="btn" id="btnSalvarCd" style="width:auto; margin-top:12px;">
+          <i class="fa-solid fa-floppy-disk"></i> Salvar Alterações
+        </button>
+      </form>
+    </div>
+    <p class="sm" id="cd_rodape">Histórico de alterações auditado conforme norma RNF07.</p>
+  `;
+}
+
+async function salvarMeuCadastro(e) {
+  e.preventDefault();
+  const nome_completo = $('cd_nome').value;
+  const celular = $('cd_cel').value;
+  const logradouro = $('cd_end').value;
+  const quantidade_pessoas_residencia = parseInt($('cd_pessoas').value) || 1;
+  const quantidade_cadeirantes = parseInt($('cd_cad').value) || 0;
+  const possui_necessidade_especial = $('cd_esp').value === 'Sim';
+
+  try {
+    const atualizado = await api('/api/moradores/me/', {
+      method: 'PUT',
+      body: {
+        nome_completo,
+        celular,
+        logradouro,
+        quantidade_pessoas_residencia,
+        quantidade_cadeirantes,
+        possui_cadeirante: quantidade_cadeirantes > 0,
+        possui_necessidade_especial
+      }
+    });
+    ESTADO.moradorCadastro = atualizado;
+    $('btnSalvarCd').innerHTML = '<i class="fa-solid fa-check"></i> Salvo com Sucesso!';
+    $('cd_rodape').textContent = 'Última atualização: ' + new Date().toLocaleDateString('pt-BR') + ' · Histórico gravado.';
+  } catch (err) {
+    alert("Erro ao salvar: " + (err.mensagem || JSON.stringify(err)));
+  }
+}
+
+/* =============================================================================
+   6. PAINEL DO SERVIDOR (DEFESA CIVIL / ÓRGÃO RESPONSÁVEL)
+   ============================================================================= */
+function renderOrgaoPainel() {
+  const menus = [
+    { id: 'alerta', icon: 'fa-solid fa-triangle-exclamation', label: 'Emitir Alerta' },
+    { id: 'areas', icon: 'fa-solid fa-map-location-dot', label: 'Áreas de Risco' },
+    { id: 'mor', icon: 'fa-solid fa-users', label: 'Moradores' },
+    { id: 'oc', icon: 'fa-solid fa-clipboard-list', label: 'Ocorrências' },
+    { id: 'sen', icon: 'fa-solid fa-tower-broadcast', label: 'Sensores' },
+    { id: 'pub_acao', icon: 'fa-solid fa-bullhorn', label: 'Publicar Ações' },
+    { id: 'pub_prev', icon: 'fa-solid fa-shield-halved', label: 'Publicar Prevenção' },
+    { id: 'usr', icon: 'fa-solid fa-users-gear', label: 'Usuários' },
+  ];
+
+  let conteudo = '';
+  switch (ESTADO.abaOrgao) {
+    case 'alerta': conteudo = telaOAlerta(); break;
+    case 'areas': conteudo = telaOAreas(); break;
+    case 'mor': conteudo = telaOMoradores(); break;
+    case 'oc': conteudo = telaOOcorrencias(); break;
+    case 'sen': conteudo = telaOSensores(); break;
+    case 'pub_acao': conteudo = telaOPublicarAcao(); break;
+    case 'pub_prev': conteudo = telaOPublicarPrev(); break;
+    case 'usr': conteudo = telaOUsuarios(); break;
+    default: conteudo = telaOAlerta();
+  }
+
+  return `
+    <div class="panel">
+      <div class="side">
+        ${menus.map(m => `
+          <button class="${ESTADO.abaOrgao === m.id ? 'on' : ''}" onclick="navOrgao('${m.id}')">
+            <i class="${m.icon}" style="width:16px;"></i>
+            <span>${m.label}</span>
+          </button>
+        `).join('')}
+      </div>
+      <div class="main">${conteudo}</div>
+    </div>
+  `;
+}
+
+function telaOAlerta() {
+  const a = ESTADO.alertaAtivo;
+  const areas = ESTADO.areas.length ? ESTADO.areas : [{ id: 1, nome: 'Encosta do Pinheiro' }];
+  return `
+    <h2><i class="fa-solid fa-triangle-exclamation" style="color:var(--dg);"></i> Emitir Alerta de Desastre</h2>
+    <span class="sm">Perfil: Defesa Civil de Maceió · Autenticação em dois fatores ativa (RS001)</span>
+
+    ${ESTADO.mensagemAlerta ? `
+      <div class="card okc" style="margin-top:12px;">
+        <h3><i class="fa-solid fa-circle-check"></i> Alerta Emitido</h3>
+        <span class="sm">${ESTADO.mensagemAlerta}</span>
+      </div>
+    ` : ''}
+
+    <div class="card" style="margin-top:12px;">
+      <form onsubmit="emitirAlertaOficial(event)">
+        <div class="row">
+          <div>
+            <label>Nível</label>
+            <select id="al_nv">
+              <option>Atenção</option>
+              <option selected>Alerta</option>
+              <option>Emergência</option>
+            </select>
+          </div>
+          <div>
+            <label>Gravidade</label>
+            <select id="al_gr">
+              <option>Baixa</option>
+              <option selected>Média</option>
+              <option>Alta</option>
+            </select>
+          </div>
+        </div>
+
+        <label>Área de Risco</label>
+        <select id="al_ar">
+          ${areas.map(ar => `<option value="${ar.id}">${ar.nome} (${ar.bairro || 'Maceió'})</option>`).join('')}
+        </select>
+
+        <label>Descrição e Orientações</label>
+        <textarea id="al_ds" required>Risco de deslizamento devido às chuvas. Retire-se de casa e vá ao ponto de apoio.</textarea>
+
+        <button type="submit" class="btn d" id="btnEmitirAl">
+          <i class="fa-solid fa-bullhorn"></i> Emitir Alerta Oficial
+        </button>
+      </form>
+    </div>
+
+    ${a ? `
+      <div class="card al" style="margin-top:12px;">
+        <h3><i class="fa-solid fa-bell"></i> Alerta Ativo: ${a.nivel} – ${a.area_nome}</h3>
+        <p class="sm" style="margin:4px 0;">${a.descricao_orientacoes}</p>
+        <button class="btn s" style="margin-top:8px; border-color:var(--dg);" onclick="encerrarAlertaOficial(${a.id})">
+          <i class="fa-solid fa-ban"></i> Encerrar Alerta Ativo
+        </button>
+      </div>
+    ` : ''}
+  `;
+}
+
+async function emitirAlertaOficial(e) {
+  e.preventDefault();
+  const nivel = $('al_nv').value;
+  const gravidade = $('al_gr').value;
+  const area_risco = parseInt($('al_ar').value);
+  const descricao_orientacoes = $('al_ds').value;
+
+  const btn = $('btnEmitirAl');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Emitindo...';
+
+  try {
+    const res = await api('/api/alertas/emitir/', {
+      method: 'POST',
+      body: { nivel, gravidade, area_risco, descricao_orientacoes }
+    });
+    ESTADO.alertaAtivo = res.alerta;
+    ESTADO.mensagemAlerta = res.mensagem;
+    desenhar();
+  } catch (err) {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-bullhorn"></i> Emitir Alerta Oficial';
+    alert("Erro ao emitir alerta: " + (err.mensagem || JSON.stringify(err)));
+  }
+}
+
+async function encerrarAlertaOficial(id) {
+  try {
+    await api(`/api/alertas/${id}/encerrar/`, { method: 'POST' });
+    ESTADO.alertaAtivo = null;
+    ESTADO.mensagemAlerta = '';
+    desenhar();
+  } catch (err) {
+    alert("Erro ao encerrar: " + (err.mensagem || JSON.stringify(err)));
+  }
+}
+
+function telaOAreas() {
+  const areas = ESTADO.areas;
+  return `
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h2><i class="fa-solid fa-map-location-dot" style="color:var(--ac);"></i> Áreas de Risco</h2>
+      <button class="btn s" onclick="mostrarModalNovaArea()"><i class="fa-solid fa-plus"></i> Nova Área</button>
+    </div>
+    <div class="scroll">
+      <table>
+        <tr>
+          <th>Área</th>
+          <th>Tipo</th>
+          <th>Nível</th>
+          <th>Situação</th>
+          <th>Ações</th>
+        </tr>
+        ${areas.map(a => `
+          <tr>
+            <td><b>${a.nome}</b><br><span class="sm">${a.bairro}</span></td>
+            <td>${a.tipo_risco}</td>
+            <td><span class="tag ${a.nivel_risco_atual === 'Alto' ? 'r' : (a.nivel_risco_atual === 'Médio' ? 'b' : 'g')}">${a.nivel_risco_atual}</span></td>
+            <td><span class="tag ${a.situacao === 'Ativa' ? 'g' : ''}">${a.situacao}</span></td>
+            <td>
+              <button class="btn s" onclick="alternarArea(${a.id})">
+                ${a.situacao === 'Desativada' ? 'Reativar' : 'Desativar'}
+              </button>
+            </td>
+          </tr>
+        `).join('')}
+      </table>
+    </div>
+    <p class="sm" style="margin-top:10px;">Áreas não são excluídas: a situação preserva o histórico de auditoria.</p>
+  `;
+}
+
+async function alternarArea(id) {
+  try {
+    await api(`/api/areas-risco/${id}/alternar-situacao/`, { method: 'POST' });
+    const areas = await api('/api/areas-risco/');
+    ESTADO.areas = Array.isArray(areas) ? areas : (areas.results || []);
+    desenhar();
+  } catch (err) {
+    alert("Erro: " + (err.mensagem || JSON.stringify(err)));
+  }
+}
+
+async function mostrarModalNovaArea() {
+  const nome = prompt("Nome da nova área de risco:");
+  if (!nome) return;
+  const bairro = prompt("Bairro da área:") || "Maceió";
+  try {
+    await api('/api/areas-risco/', {
+      method: 'POST',
+      body: {
+        nome,
+        bairro,
+        municipio: 'Maceió',
+        delimitacao_geografica: 'Setor mapeado',
+        tipo_risco: 'Deslizamento',
+        nivel_risco_atual: 'Baixo',
+        situacao: 'Ativa'
+      }
+    });
+    const areas = await api('/api/areas-risco/');
+    ESTADO.areas = Array.isArray(areas) ? areas : (areas.results || []);
+    desenhar();
+  } catch (e) {
+    alert("Erro ao criar área: " + (e.mensagem || JSON.stringify(e)));
+  }
+}
+
+function telaOMoradores() {
+  const L = ESTADO.moradoresEmergencia || [];
+  const areas = ESTADO.areas;
+  return `
+    <h2><i class="fa-solid fa-users" style="color:var(--ac);"></i> Moradores por Área</h2>
+    <label>Filtrar por Área de Risco</label>
+    <select onchange="filtrarMoradoresEmergencia(this.value)">
+      <option value="-1">Todas as Áreas</option>
+      ${areas.map(a => `<option value="${a.id}" ${ESTADO.filtroAreaEmergencia == a.id ? 'selected' : ''}>${a.nome}</option>`).join('')}
+    </select>
+
+    <div class="scroll" style="margin-top:12px;">
+      <table>
+        <tr>
+          <th>Endereço</th>
+          <th>Pessoas</th>
+          <th>Cadeirante</th>
+          <th>Doente / Especial</th>
+          <th>Atualizado</th>
+        </tr>
+        ${L.map(m => `
+          <tr>
+            <td>${m.endereco}</td>
+            <td>${m.pessoas}</td>
+            <td>${m.cadeirante !== 'Não' ? '<span class="tag r">' + m.cadeirante + '</span>' : 'Não'}</td>
+            <td>${m.doente_especial !== 'Não' ? '<span class="tag r">' + m.doente_especial + '</span>' : 'Não'}</td>
+            <td>${m.atualizado}</td>
+          </tr>
+        `).join('')}
+      </table>
+    </div>
+    <p class="sm" style="margin-top:10px;">🔒 Todo acesso a esta consulta é registrado com auditoria compulsória (RS003).</p>
+  `;
+}
+
+async function filtrarMoradoresEmergencia(areaId) {
+  ESTADO.filtroAreaEmergencia = areaId;
+  const param = areaId !== '-1' ? `?area_id=${areaId}` : '';
+  try {
+    ESTADO.moradoresEmergencia = await api(`/api/moradores/consulta-emergencia/${param}`);
+    if (ESTADO.abaOrgao === 'mor') desenhar();
+  } catch (e) {}
+}
+
+function telaOOcorrencias() {
+  const ocs = ESTADO.ocorrencias || [];
+  return `
+    <h2><i class="fa-solid fa-clipboard-list" style="color:var(--ac);"></i> Ocorrências Notificadas</h2>
+    <span class="sm">Triagem de chamados da população para despacho técnico.</span>
+
+    <div style="margin-top:12px;">
+      ${ocs.length === 0 ? '<span class="sm">Nenhuma ocorrência registrada.</span>' : ''}
+      ${ocs.map(o => `
+        <div class="card">
+          <b>${o.tipo}</b> <span class="sm">· ${o.localizacao}</span>
+          <p class="sm" style="margin:4px 0;">${o.descricao}</p>
+          <div class="row" style="margin-top:8px;">
+            <select onchange="atualizarStatusOcorrencia(${o.id}, this.value)">
+              ${['Recebida', 'Em análise', 'Encaminhada', 'Resolvida', 'Improcedente'].map(s => `
+                <option ${s === o.situacao ? 'selected' : ''}>${s}</option>
+              `).join('')}
+            </select>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+async function atualizarStatusOcorrencia(id, situacao) {
+  try {
+    await api(`/api/ocorrencias/${id}/situacao/`, {
+      method: 'PATCH',
+      body: { situacao }
+    });
+    const o = ESTADO.ocorrencias.find(x => x.id === id);
+    if (o) o.situacao = situacao;
+  } catch (err) {
+    alert("Erro ao alterar situação: " + (err.mensagem || JSON.stringify(err)));
+  }
+}
+
+function telaOSensores() {
+  const sens = ESTADO.sensores || [];
+  const avisos = ESTADO.avisosSensores || [];
+  return `
+    <h2><i class="fa-solid fa-tower-broadcast" style="color:var(--ac);"></i> Sensores de Monitoramento</h2>
+    <span class="sm">Telemetria e limites de referência (RF007)</span>
+
+    <h3 style="margin-top:14px;">Avisos Disparados por Leituras Críticas</h3>
+    ${avisos.length === 0 ? '<span class="sm">Nenhum aviso no momento. Leituras normais.</span>' : ''}
+    ${avisos.map(av => `
+      <div class="card al">
+        <b>${av.identificacao_sensor} (${av.tipo_sensor})</b> <span class="tag r">${av.situacao}</span><br>
+        <span class="sm">${av.descricao_aviso}</span>
+      </div>
+    `).join('')}
+
+    <h3 style="margin-top:14px;">Sensores Cadastrados</h3>
+    <div class="scroll">
+      <table>
+        <tr>
+          <th>Código</th>
+          <th>Tipo</th>
+          <th>Área</th>
+          <th>Limite</th>
+          <th>Situação</th>
+        </tr>
+        ${sens.map(s => `
+          <tr>
+            <td><b>${s.identificacao}</b></td>
+            <td>${s.tipo_sensor}</td>
+            <td>${s.nome_area}</td>
+            <td>${s.limite_referencia_maximo} ${s.unidade_medida}</td>
+            <td><span class="tag g">${s.situacao}</span></td>
+          </tr>
+        `).join('')}
+      </table>
+    </div>
+  `;
+}
+
+function telaOPublicarAcao() {
+  const acoes = ESTADO.acoes || [];
+  return `
+    <h2><i class="fa-solid fa-bullhorn" style="color:var(--ac);"></i> Publicar Ações e Notícias</h2>
+    <div class="card" style="margin-top:12px;">
+      <form onsubmit="publicarNovaAcao(event)">
+        <label>Título</label>
+        <input id="ac_titulo" placeholder="Ex: Obra de contenção de encosta" required>
+
+        <label>Texto Informativo</label>
+        <textarea id="ac_texto" placeholder="Descreva a ação do órgão..." required></textarea>
+
+        <label>Tipo</label>
+        <select id="ac_tipo">
+          <option>Ação em andamento</option>
+          <option>Concluída</option>
+          <option>Comunicado</option>
+        </select>
+
+        <button type="submit" class="btn" style="width:auto; margin-top:12px;">
+          <i class="fa-solid fa-paper-plane"></i> Publicar Ação
+        </button>
+      </form>
+    </div>
+
+    <h3 style="margin-top:16px;">Publicações Existentes</h3>
+    ${acoes.map(a => `
+      <div class="card">
+        <b>${a.titulo}</b> <span class="tag">${a.tipo}</span><br>
+        <span class="sm">${a.texto}</span>
+      </div>
+    `).join('')}
+  `;
+}
+
+async function publicarNovaAcao(e) {
+  e.preventDefault();
+  const titulo = $('ac_titulo').value;
+  const texto = $('ac_texto').value;
+  const tipo = $('ac_tipo').value;
+  try {
+    const criada = await api('/api/acoes/', {
+      method: 'POST',
+      body: { titulo, texto, tipo }
+    });
+    ESTADO.acoes.unshift(criada);
+    alert("Ação publicada com sucesso!");
+    $('ac_titulo').value = '';
+    $('ac_texto').value = '';
+    desenhar();
+  } catch (err) {
+    alert("Erro ao publicar: " + (err.mensagem || JSON.stringify(err)));
+  }
+}
+
+function telaOPublicarPrev() {
+  const prev = ESTADO.prevencao || [];
+  return `
+    <h2><i class="fa-solid fa-shield-halved" style="color:var(--ok);"></i> Publicar Guia de Prevenção</h2>
+    <div class="card" style="margin-top:12px;">
+      <form onsubmit="publicarNovoGuiaPrev(event)">
+        <label>Título do Guia</label>
+        <input id="gp_titulo" placeholder="Ex: Procedimentos em caso de chuva intensa" required>
+
+        <label>Conteúdo Detalhado</label>
+        <textarea id="gp_conteudo" placeholder="Orientações aos cidadãos..." required></textarea>
+
+        <button type="submit" class="btn g" style="width:auto; margin-top:12px;">
+          <i class="fa-solid fa-check"></i> Publicar Guia
+        </button>
+      </form>
+    </div>
+
+    <h3 style="margin-top:16px;">Guias Existentes</h3>
+    ${prev.map(p => `
+      <div class="card">
+        <b>${p.titulo}</b><br>
+        <span class="sm">${p.conteudo}</span>
+      </div>
+    `).join('')}
+  `;
+}
+
+async function publicarNovoGuiaPrev(e) {
+  e.preventDefault();
+  const titulo = $('gp_titulo').value;
+  const conteudo = $('gp_conteudo').value;
+  try {
+    const criado = await api('/api/prevencao/', {
+      method: 'POST',
+      body: { titulo, conteudo }
+    });
+    ESTADO.prevencao.unshift(criado);
+    alert("Guia publicado com sucesso!");
+    $('gp_titulo').value = '';
+    $('gp_conteudo').value = '';
+    desenhar();
+  } catch (err) {
+    alert("Erro ao publicar guia: " + (err.mensagem || JSON.stringify(err)));
+  }
+}
+
+function telaOUsuarios() {
+  const usrs = ESTADO.usuariosSistema || [];
+  return `
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h2><i class="fa-solid fa-users-gear" style="color:var(--ac);"></i> Gestão de Usuários</h2>
+      <button class="btn s" onclick="irPara('cad_servidor')"><i class="fa-solid fa-user-plus"></i> Novo Servidor</button>
+    </div>
+    <div class="scroll">
+      <table>
+        <tr>
+          <th>Nome</th>
+          <th>CPF</th>
+          <th>Perfil</th>
+          <th>Órgão</th>
+          <th>Situação</th>
+          <th>Ações</th>
+        </tr>
+        ${usrs.map(u => `
+          <tr>
+            <td><b>${u.nome_completo}</b></td>
+            <td>${u.cpf}</td>
+            <td><span class="tag ${u.perfil === 'administrador' ? 'r' : (u.perfil === 'orgao_responsavel' ? 'b' : '')}">${u.perfil}</span></td>
+            <td>${u.orgao_instituicao || '—'}</td>
+            <td><span class="tag ${u.situacao === 'ativo' ? 'g' : 'r'}">${u.situacao}</span></td>
+            <td>
+              <button class="btn s" onclick="alternarSituacaoUsuario(${u.id})">
+                ${u.situacao === 'ativo' ? 'Inativar' : 'Reativar'}
+              </button>
+            </td>
+          </tr>
+        `).join('')}
+      </table>
+    </div>
+    <p class="sm" style="margin-top:10px;">Usuários nunca são excluídos: usam alternância de situação (RNF07).</p>
+  `;
+}
+
+async function alternarSituacaoUsuario(id) {
+  try {
+    await api(`/api/usuarios/${id}/alternar-situacao/`, { method: 'POST' });
+    ESTADO.usuariosSistema = await api('/api/usuarios/');
+    desenhar();
+  } catch (err) {
+    alert("Erro ao alternar situação: " + (err.mensagem || JSON.stringify(err)));
+  }
+}
+
+// Inicia aplicação
+iniciarSistema();
+</script>
+</body>
+</html>

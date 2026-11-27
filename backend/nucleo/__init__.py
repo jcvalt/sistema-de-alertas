@@ -1,0 +1,1 @@
+# Módulo Núcleo do Sistema
